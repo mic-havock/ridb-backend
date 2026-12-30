@@ -208,7 +208,7 @@ router.get(
           `SELECT id, name, email_address, permit_id, permit_name, division_ids, 
                   start_date, end_date, group_size, monitoring_active, 
                   attempts_made, success_sent, last_success_sent_at, 
-                  created_at, updated_at
+                  user_deleted, created_at, updated_at
            FROM permit_watches 
            WHERE email_address = ? AND user_deleted = 0
            ORDER BY created_at DESC`

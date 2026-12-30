@@ -351,8 +351,9 @@ router.get(
  * @returns {Promise<object>} - The availability data for the campsite.
  * @throws {Error} - Throws an error if the API call fails.
  */
-async function fetchCampsiteAvailability(campsiteId) {
+async function fetchCampsiteAvailability(campsiteId, attempt = 0) {
   const url = `https://www.recreation.gov/api/camps/availability/campsite/${campsiteId}/all`;
+  const maxRetries = parseInt(process.env.RATE_LIMIT_MAX_RETRIES || "3", 10);
 
   try {
     const response = await axios.get(url);
@@ -360,13 +361,22 @@ async function fetchCampsiteAvailability(campsiteId) {
   } catch (error) {
     // Check if this is a rate limit error (429)
     if (error.response && error.response.status === 429) {
+      if (attempt >= maxRetries) {
+        console.error(
+          `Rate limit (429) retry cap (${maxRetries}) reached for campsite ${campsiteId}.`
+        );
+        throw new Error(
+          `Rate limit (429) exceeded after ${maxRetries} retries`
+        );
+      }
+
       // Get pause duration from environment variable or default to 120 seconds (2 minutes)
       const pauseDurationSeconds = parseInt(
         process.env.RATE_LIMIT_PAUSE_SECONDS || "120",
         10
       );
       console.log(
-        `Rate limit (429) hit for campsite ${campsiteId}. Pausing for ${pauseDurationSeconds} seconds...`
+        `Rate limit (429) hit for campsite ${campsiteId}. Pausing for ${pauseDurationSeconds} seconds (retry ${attempt + 1}/${maxRetries})...`
       );
 
       // Pause execution for the specified duration
@@ -376,7 +386,7 @@ async function fetchCampsiteAvailability(campsiteId) {
 
       // Try again after the pause
       console.log(`Retrying request for campsite ${campsiteId} after pause...`);
-      return fetchCampsiteAvailability(campsiteId); // Recursive call to retry
+      return fetchCampsiteAvailability(campsiteId, attempt + 1); // Recursive call to retry
     }
 
     console.error(

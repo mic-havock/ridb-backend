@@ -537,8 +537,20 @@ const monitorReservations = async () => {
 const startReservationMonitor = () => {
   console.log("Reservation monitoring process started...");
   const intervalSeconds = process.env.MONITOR_INTERVAL_SECONDS || 60; // Default to 60 seconds if not set
+  let isMonitoring = false;
   // Convert seconds to milliseconds for setInterval
-  setInterval(monitorReservations, intervalSeconds * 1000);
+  setInterval(async () => {
+    if (isMonitoring) {
+      console.log("Previous monitoring cycle still running; skipping tick.");
+      return;
+    }
+    isMonitoring = true;
+    try {
+      await monitorReservations();
+    } finally {
+      isMonitoring = false;
+    }
+  }, intervalSeconds * 1000);
 };
 
 module.exports = startReservationMonitor;

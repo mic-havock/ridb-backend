@@ -119,7 +119,7 @@ router.post(
       reservation_start_date,
       reservation_end_date,
       monitoring_active ? 1 : 0,
-      attempts_made,
+      attempts_made ?? 0,
       success_sent ? 1 : 0
     );
 
@@ -233,7 +233,7 @@ router.post(
           reservation_start_date,
           reservation_end_date,
           monitoring_active ? 1 : 0,
-          attempts_made,
+          attempts_made ?? 0,
           success_sent ? 1 : 0
         );
 
